@@ -6,13 +6,9 @@
     <title>AI Quota Deck Widget</title>
     <script>
       (() => {
-        const stored = localStorage.getItem("quota-deck-theme");
+        const stored = localStorage.getItem("quota-deck-theme-v2");
         document.documentElement.dataset.theme =
-          stored === "light" || stored === "dark"
-            ? stored
-            : matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light";
+          stored === "light" || stored === "dark" ? stored : "dark";
       })();
     </script>
     <link rel="stylesheet" href="widget.css" />

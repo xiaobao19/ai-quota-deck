@@ -8,7 +8,7 @@
       // Ahead of first paint, so opening the panel never flashes the wrong
       // theme at you. main.js owns every change after this.
       (() => {
-        const stored = localStorage.getItem("quota-deck-theme");
+        const stored = localStorage.getItem("quota-deck-theme-v2");
         document.documentElement.dataset.theme =
           stored === "light" || stored === "dark" ? stored : "dark";
       })();
@@ -90,12 +90,20 @@
       <main class="providers" id="providers"></main>
 
       <footer class="deck-foot">
-        <span>v0.3.6</span>
-        <a
-          href="https://github.com/JoshuaWang2211/ai-quota-deck"
-          target="_blank"
-          rel="noopener noreferrer"
-        >GitHub Repo</a>
+        <span>v0.3.6 · Custom</span>
+        <span class="foot-links">
+          <a
+            href="https://github.com/xiaobao19/ai-quota-deck"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Repo</a>
+          ·
+          <a
+            href="https://github.com/JoshuaWang2211/ai-quota-deck"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Upstream</a>
+        </span>
       </footer>
     </div>
 

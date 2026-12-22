@@ -1,8 +1,13 @@
-# 📊 AI Quota Deck
+# AI Quota Deck
 
 A Windows tray dashboard for Claude Code, Codex, Antigravity, Gemini, Grok, and Grok Bot usage limits.
 
-📘 [繁體中文](./README.zh-TW.md)
+> **Upstream Attribution:** This repository is a customized fork based on the open-source MIT project [**JoshuaWang2211/ai-quota-deck**](https://github.com/JoshuaWang2211/ai-quota-deck).
+>
+> **Enhancements in this fork:**
+> - **Antigravity Desktop App support:** Reads live Gemini & Claude+GPT quotas via the official `agy usage --json` CLI (with 10-minute cooldown cache and idle pause) in addition to Antigravity IDE.
+> - **Luminous Dark Instrumentation UI:** React Bits–inspired `SpotlightCard` cursor-tracking glow, ambient Aurora backdrop, `ShinyText` wordmark, precision typographic hierarchy, and laser-tip luminous quota gauges.
+> - **Automated Windows CI:** GitHub Actions workflow building and verifying Windows NSIS `.exe` installers on every push.
 
 ---
 
@@ -33,7 +38,7 @@ The dashboard includes reset times, pace indicators, plan badges, and cached-dat
 |---|---|---|
 | **Claude** | 5-hour, weekly, and model-specific limits when available | Sign in to Claude Code |
 | **Codex** | Monthly (Free) or weekly (Plus), depending on the account | Sign in to Codex Desktop |
-| **Antigravity** | Weekly and 5-hour limits for the Gemini pool and the Claude + GPT pool | Keep Antigravity IDE open |
+| **Antigravity** | Weekly and 5-hour limits for the Gemini pool and the Claude + GPT pool | Sign in to Antigravity App (`agy` CLI) or Antigravity IDE |
 | **Gemini** | 5-hour and weekly | [Advanced Browser Bridge setup](#advanced-gemini-and-grok) |
 | **Grok** | Weekly and product breakdown; free query limits when applicable | Browser Bridge, or Grok Build fallback |
 | **Grok Bot** | Independent weekly allowance | Sign in to the Grok Bot desktop app |
@@ -60,7 +65,7 @@ In Strip view, click the pin-shaped taskbar button, then drag the Strip to any f
 
 **Requires Windows 10 or 11.**
 
-1. [Download the latest installer](https://github.com/JoshuaWang2211/ai-quota-deck/releases/latest/download/ai-quota-deck_0.3.6_x64-setup.exe).
+1. Download the latest Windows installer from [GitHub Actions Artifacts / Releases](https://github.com/xiaobao19/ai-quota-deck/actions).
 2. Run it, then launch **AI Quota Deck**.
 3. Close the window to return it to the system tray; left-click the tray icon to reopen it.
 
@@ -68,7 +73,7 @@ In Strip view, click the pin-shaped taskbar button, then drag the Strip to any f
 
 **Claude:** if Claude Code is not detected, install it, run `claude` once in a terminal, and complete sign-in. The CLI does not need to remain open.
 
-**Antigravity:** sign in to Antigravity IDE once and keep it open while you want live numbers. The deck reads the IDE's local language server on `127.0.0.1`; while the IDE is closed the last reading stays visible as `cached` for up to 24 hours, then the card asks you to open the IDE.
+**Antigravity:** sign in to **Google Antigravity App** (reads live quota via official `agy usage --json` with a 10-minute cooldown cache) or keep **Antigravity IDE** open. While unavailable, the last reading stays visible as `cached` for up to 24 hours.
 
 **Grok Bot:** install the [Grok Bot desktop app](https://docs.x.ai/grok-bot/get-started) and sign in once. Its weekly allowance is separate from Grok/SuperGrok usage. The deck reuses only Grok Bot's short-lived access token and asks you to reopen the app when that token expires.
 

@@ -8,8 +8,10 @@
    choice, or the OS when there is none), so the dark palette is written once. */
 
 :root {
-  --panel: radial-gradient(ellipse 90% 45% at 85% 0%, rgba(14, 165, 233, 0.08), transparent 65%),
-    linear-gradient(180deg, #f6f8fb 0%, #eaf0f6 100%);
+  --panel-base: #f3f6fa;
+  --panel: radial-gradient(ellipse 90% 45% at 85% 0%, rgba(14, 165, 233, 0.1), transparent 62%),
+    linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  --grid-dot: rgba(15, 23, 42, 0.06);
   --title: #0f172a;
   --section: #334155;
   --label: #64748b;
@@ -20,43 +22,70 @@
   --track: rgba(15, 23, 42, 0.09);
   --rule: rgba(15, 23, 42, 0.08);
   --chip: rgba(15, 23, 42, 0.05);
-  --hover: rgba(255, 255, 255, 0.72);
-  --surface: rgba(255, 255, 255, 0.62);
-  --surface-strong: rgba(255, 255, 255, 0.94);
-  --shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --hover: rgba(255, 255, 255, 0.8);
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: rgba(255, 255, 255, 0.96);
+  --spotlight: rgba(2, 132, 199, 0.1);
+  --spotlight-border: rgba(2, 132, 199, 0.35);
+  --shadow: 0 12px 32px rgba(15, 23, 42, 0.09);
 
   --ok: #059669;
   --warn: #d97706;
   --crit: #e11d48;
   --pace-ahead: #b45309;
-  --glow-strength: 0.28;
 
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
 }
 
 :root[data-theme="dark"] {
-  --panel: radial-gradient(ellipse 85% 42% at 88% 0%, rgba(56, 189, 248, 0.12), transparent 64%),
-    radial-gradient(ellipse 65% 38% at 10% 100%, rgba(16, 185, 129, 0.07), transparent 65%),
-    linear-gradient(180deg, #06090f 0%, #0b111c 100%);
-  --title: #f1f5f9;
-  --section: #cbd5e1;
+  --panel-base: #04070d;
+  --panel: radial-gradient(ellipse 85% 42% at 86% -4%, rgba(56, 189, 248, 0.16), transparent 62%),
+    radial-gradient(ellipse 70% 40% at 8% 102%, rgba(16, 185, 129, 0.11), transparent 65%),
+    linear-gradient(180deg, #05080f 0%, #090f1a 100%);
+  --grid-dot: rgba(148, 163, 184, 0.09);
+  --title: #f8fafc;
+  --section: #e2e8f0;
   --label: #94a3b8;
   --value: #f8fafc;
   --accent: #38bdf8;
   --loading: #64748b;
 
-  --track: rgba(148, 163, 184, 0.14);
-  --rule: rgba(148, 163, 184, 0.12);
-  --chip: rgba(148, 163, 184, 0.1);
-  --hover: rgba(56, 189, 248, 0.09);
-  --surface: rgba(15, 23, 38, 0.66);
-  --surface-strong: rgba(11, 17, 29, 0.94);
-  --shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 1px rgba(56, 189, 248, 0.25);
+  --track: rgba(148, 163, 184, 0.13);
+  --rule: rgba(148, 163, 184, 0.13);
+  --chip: rgba(148, 163, 184, 0.11);
+  --hover: rgba(56, 189, 248, 0.1);
+  --surface: rgba(12, 19, 32, 0.72);
+  --surface-strong: rgba(9, 14, 24, 0.96);
+  --spotlight: rgba(56, 189, 248, 0.13);
+  --spotlight-border: rgba(56, 189, 248, 0.5);
+  --shadow: 0 20px 46px rgba(0, 0, 0, 0.6), 0 0 1px rgba(56, 189, 248, 0.25);
+
   --ok: #10b981;
   --warn: #f59e0b;
   --crit: #f43f5e;
   --pace-ahead: #fbbf24;
-  --glow-strength: 0.55;
+}
+
+@keyframes aurora-breathe {
+  0% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-14px, 10px, 0) scale(1.06);
+  }
+}
+
+@keyframes shiny-sweep {
+  0%, 72% {
+    background-position: 180% center;
+  }
+  100% {
+    background-position: -80% center;
+  }
 }
 
 * {
@@ -64,9 +93,14 @@
 }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
-  background: var(--panel);
+  background-color: var(--panel-base);
+  background-image:
+    radial-gradient(var(--grid-dot) 1px, transparent 1px),
+    var(--panel);
+  background-size: 20px 20px, 100% 100%;
   background-attachment: fixed;
   color: var(--value);
   font-family: var(--font);
@@ -77,7 +111,31 @@ body {
   cursor: default;
 }
 
+/* React Bits Aurora ambient light field */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -25% -15% auto -15%;
+  height: 220px;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 62% 55% at 72% 20%,
+    rgba(56, 189, 248, 0.15),
+    rgba(16, 185, 129, 0.06) 45%,
+    transparent 74%
+  );
+  filter: blur(26px);
+  z-index: 0;
+  animation: aurora-breathe 14s ease-in-out infinite alternate;
+}
+
+:root:not([data-theme="dark"]) body::before {
+  opacity: 0.45;
+}
+
 .deck {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -90,42 +148,75 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 13px 16px 11px;
+  padding: 14px 16px 12px;
   border-bottom: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--surface-strong) 72%, transparent);
+  backdrop-filter: blur(16px);
   flex: none;
 }
 
+/* React Bits ShinyText wordmark */
 .wordmark {
   flex: 1;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--section);
+  background: linear-gradient(
+    110deg,
+    var(--section) 32%,
+    #ffffff 48%,
+    var(--accent) 54%,
+    var(--section) 68%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shiny-sweep 7s ease-in-out infinite;
+}
+
+:root:not([data-theme="dark"]) .wordmark {
+  background: linear-gradient(
+    110deg,
+    var(--title) 35%,
+    var(--accent) 50%,
+    var(--title) 65%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
 .tool {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 7px;
-  border: 0;
-  border-radius: 5px;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
   background: none;
   color: var(--label);
   font: inherit;
   font-size: 11px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .tool:hover {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--rule));
   background: var(--hover);
   color: var(--title);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .tool[aria-pressed="true"] {
-  background: var(--chip);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--title);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
 .tool:focus-visible {
@@ -174,62 +265,117 @@ body {
   border-radius: 4px;
 }
 
+/* React Bits SpotlightCard with mouse-tracking radial surface & border light */
 .provider {
-  margin: 10px 14px 0;
-  padding: 13px 15px 15px;
+  position: relative;
+  overflow: hidden;
+  margin: 11px 14px 0;
+  padding: 15px 16px 16px;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.16);
-  backdrop-filter: blur(12px);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(16px);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+}
+
+.provider::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 0%),
+    var(--spotlight),
+    transparent 68%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.provider::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 0%),
+    var(--spotlight-border),
+    transparent 65%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 0.25s ease;
+}
+
+.provider:hover::before,
+.provider:hover::after {
+  opacity: 1;
 }
 
 .provider:hover {
-  border-color: color-mix(in srgb, var(--accent) 32%, var(--rule));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 10px 28px rgba(0, 0, 0, 0.22),
-    0 0 18px color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--rule));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 14px 34px rgba(0, 0, 0, 0.34);
 }
 
 .provider:last-child {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .provider-head {
+  position: relative;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 9px;
+  margin-bottom: 12px;
 }
 
 .provider-name {
   margin: 0;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: 0.08em;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--title);
 }
 
 .plan {
-  font-size: 10px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--label);
-  padding: 1px 6px;
-  border-radius: 8px;
+  padding: 2px 7px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
   background: var(--chip);
 }
 
 .badge {
   margin-left: auto;
   font-size: 10px;
+  letter-spacing: 0.04em;
   color: var(--loading);
 }
 
 /* ── One quota window ─────────────────────────────────────────────────── */
 
+.row {
+  position: relative;
+}
+
 .row + .row {
-  margin-top: 11px;
+  margin-top: 14px;
 }
 
 .row-head {
@@ -241,69 +387,100 @@ body {
 
 .row-label {
   color: var(--label);
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
 }
 
+/* Precision telemetry KPI readout */
 .row-figure {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   color: var(--meter);
-  text-shadow: 0 0 14px color-mix(in srgb, var(--meter) 45%, transparent);
+  text-shadow:
+    0 0 18px color-mix(in srgb, var(--meter) 48%, transparent),
+    0 0 4px color-mix(in srgb, var(--meter) 32%, transparent);
 }
 
 .row-figure .unit {
+  font-family: var(--font);
   font-size: 10px;
-  font-weight: 400;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--label);
-  margin-left: 1px;
+  margin-left: 3px;
   text-shadow: none;
 }
 
 .track {
   position: relative;
-  height: 6px;
+  height: 7px;
   border-radius: 999px;
   background: var(--track);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
-  margin-top: 5px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  margin-top: 6px;
 }
 
+/* Laser-tip luminous gauge bar */
 .track-fill {
+  position: relative;
   height: 100%;
   width: var(--fill);
-  min-width: 3px;
+  min-width: 4px;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--meter) 78%, #ffffff) 0%,
-    var(--meter) 100%
+    color-mix(in srgb, var(--meter) 65%, #0f172a) 0%,
+    var(--meter) 78%,
+    color-mix(in srgb, var(--meter) 65%, #ffffff) 100%
   );
   box-shadow:
-    0 0 12px color-mix(in srgb, var(--meter) 58%, transparent),
-    0 0 4px color-mix(in srgb, var(--meter) 80%, transparent);
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    0 0 14px color-mix(in srgb, var(--meter) 62%, transparent),
+    0 0 4px color-mix(in srgb, var(--meter) 85%, transparent);
+  transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
 }
 
-/* Luminous pace needle: where even consumption would have you by now. */
+.track-fill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translate(20%, -50%);
+  background: #ffffff;
+  box-shadow:
+    0 0 8px #ffffff,
+    0 0 14px var(--meter);
+  opacity: 0.9;
+}
+
+/* Luminous pace reticle */
 .track-pace {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
+  top: -4px;
+  bottom: -4px;
   left: var(--pace-at);
   width: 1.5px;
   border-radius: 1px;
-  background: var(--accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 85%, transparent);
+  background: #e0f2fe;
+  box-shadow:
+    0 0 8px var(--accent),
+    0 0 3px #ffffff;
   opacity: 0.92;
 }
 
 .row-note {
-  margin: 5px 0 0;
-  font-size: 11px;
+  margin: 6px 0 0;
+  font-size: 10.5px;
   color: var(--loading);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 
 .row-note .ahead {
@@ -769,6 +946,12 @@ body {
   color: var(--loading);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
+}
+
+.deck-foot .foot-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .deck-foot a {

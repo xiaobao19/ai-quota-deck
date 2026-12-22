@@ -92,7 +92,7 @@ const UNAVAILABLE_RECHECK_MS = 1_800_000;
 // not flicker in and out of the warning as the clock ticks.
 const PACE_TOLERANCE = 4;
 
-const THEME_KEY = "quota-deck-theme";
+const THEME_KEY = "quota-deck-theme-v2";
 
 const providersEl = document.getElementById("providers");
 const providerControlsEl = document.getElementById("provider-controls");
@@ -655,6 +655,14 @@ let nextRefreshAt = null;
 let refreshTimer = null;
 let sourcesExpanded = false;
 let bridgePath = null;
+
+document.addEventListener("pointermove", (event) => {
+  const card = event.target?.closest?.(".provider, .sources-trigger");
+  if (!card) return;
+  const rect = card.getBoundingClientRect();
+  card.style.setProperty("--mx", `${(event.clientX - rect.left).toFixed(1)}px`);
+  card.style.setProperty("--my", `${(event.clientY - rect.top).toFixed(1)}px`);
+});
 
 document.addEventListener("pointerdown", (event) => {
   if (!sourcesExpanded || providerControlsEl.contains(event.target)) return;
