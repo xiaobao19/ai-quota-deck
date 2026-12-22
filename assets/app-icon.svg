@@ -1,29 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <title>AI Quota Deck Q Gauge</title>
-  <g fill="none" stroke-linecap="round">
-    <circle
-      cx="128"
-      cy="128"
-      r="82"
-      stroke="#16324f"
-      stroke-width="36"
-      stroke-dasharray="105 24"
-      transform="rotate(-90 128 128)"
-    />
-    <circle
-      cx="128"
-      cy="128"
-      r="82"
-      stroke="#3498db"
-      stroke-width="24"
-      stroke-dasharray="105 24"
-      transform="rotate(-90 128 128)"
-    />
-
-    <path d="M151 151 207 207" stroke="#16324f" stroke-width="36" />
-    <path d="M151 151 207 207" stroke="#f1c40f" stroke-width="22" />
-
-    <path d="M174 68 194 48" stroke="#16324f" stroke-width="26" />
-    <path d="M174 68 194 48" stroke="#f1c40f" stroke-width="14" />
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="p-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d2028"/>
+      <stop offset="100%" stop-color="#050608"/>
+    </linearGradient>
+    <linearGradient id="p-arc" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="50%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="p-tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6ee7b7"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#p-bg)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+  <circle cx="30" cy="30" r="15.5" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="5"/>
+  <path d="M 19.0 41.0 A 15.5 15.5 0 1 1 44.0 23.5" fill="none" stroke="url(#p-arc)" stroke-width="5" stroke-linecap="round"/>
+  <line x1="39.5" y1="39.5" x2="50" y2="50" stroke="url(#p-tail)" stroke-width="5.6" stroke-linecap="round"/>
+  <circle cx="30" cy="30" r="3.2" fill="#ffffff"/>
 </svg>

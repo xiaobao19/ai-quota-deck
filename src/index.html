@@ -1,14 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AI Quota Deck</title>
     <script>
-      // Ahead of first paint, so opening the panel never flashes the wrong
-      // theme at you. main.js owns every change after this.
       (() => {
-        const stored = localStorage.getItem("quota-deck-theme-v2");
+        const stored = localStorage.getItem("quota-deck-theme-v3");
         document.documentElement.dataset.theme =
           stored === "light" || stored === "dark" ? stored : "dark";
       })();
@@ -16,95 +14,129 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div class="deck">
-      <header class="deck-head">
-        <span class="wordmark">Quota Deck</span>
+    <div class="deck" id="deck-shell">
+      <canvas id="particles" aria-hidden="true"></canvas>
+      <canvas id="fx-layer" aria-hidden="true"></canvas>
 
-        <div class="refresh-status" aria-live="polite">
-          <span id="updated">Last updated: —</span>
-          <span id="countdown">Refresh scheduled</span>
-        </div>
+      <div class="deck-inner">
+        <header class="deck-head">
+          <div class="brand-wrap">
+            <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <defs>
+                <linearGradient id="hq-bg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1c1f26" />
+                  <stop offset="100%" stop-color="#060709" />
+                </linearGradient>
+                <linearGradient id="hq-arc" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#64748b" />
+                  <stop offset="52%" stop-color="#e2e8f0" />
+                  <stop offset="100%" stop-color="#ffffff" />
+                </linearGradient>
+                <linearGradient id="hq-tail" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#6ee7b7" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+              </defs>
+              <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#hq-bg)" stroke="rgba(255,255,255,0.22)" stroke-width="1.6" />
+              <circle cx="30" cy="30" r="15.5" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="5" />
+              <path d="M 19.0 41.0 A 15.5 15.5 0 1 1 44.0 23.5" fill="none" stroke="url(#hq-arc)" stroke-width="5" stroke-linecap="round" />
+              <line x1="39.5" y1="39.5" x2="50" y2="50" stroke="url(#hq-tail)" stroke-width="5.6" stroke-linecap="round" />
+              <circle cx="30" cy="30" r="3.2" fill="#ffffff" />
+            </svg>
+            <div class="brand-copy">
+              <span class="wordmark">Quota Deck</span>
+              <div class="refresh-status" aria-live="polite">
+                <span id="updated">Live</span>
+                <span id="countdown"></span>
+              </div>
+            </div>
+          </div>
 
-        <button
-          class="tool"
-          id="widget-mode"
-          type="button"
-          title="Show desktop widget"
-          aria-pressed="false"
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <rect
-              x="2"
-              y="3"
-              width="12"
-              height="10"
-              rx="2"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.3"
-            />
-            <path d="M5 6h6M5 9h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-          </svg>
-          <span>Widget</span>
-        </button>
+          <div class="head-actions">
+            <button
+              class="tool style-btn"
+              id="style-cycle"
+              type="button"
+              title="Switch UI Style (Rings / Cells / Matrix)"
+            >
+              <span class="style-cycle-dot" aria-hidden="true"></span>
+              <span id="style-label">Rings</span>
+            </button>
 
-        <button
-          class="tool"
-          id="strip-mode"
-          type="button"
-          title="Show strip"
-          aria-pressed="false"
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <rect x="1.5" y="4" width="13" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.3" />
-            <path d="M4 8h2M8 8h1.5M11.5 8H13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-          </svg>
-          <span>Strip</span>
-        </button>
+            <button
+              class="tool"
+              id="widget-mode"
+              type="button"
+              title="Show desktop widget"
+              aria-pressed="false"
+            >
+              <span>Widget</span>
+            </button>
 
-        <button class="tool" id="theme" type="button" title="Switch theme">
-          <svg class="icon-to-dark" viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="M13 9.6A5.4 5.4 0 0 1 6.4 3 5.6 5.6 0 1 0 13 9.6Z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.3"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <svg class="icon-to-light" viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.3" />
-            <path
-              d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.1 3.1l1.1 1.1M11.8 11.8l1.1 1.1M12.9 3.1l-1.1 1.1M4.2 11.8l-1.1 1.1"
-              stroke="currentColor"
-              stroke-width="1.3"
-              stroke-linecap="round"
-            />
-          </svg>
-        </button>
+            <button
+              class="tool"
+              id="strip-mode"
+              type="button"
+              title="Show strip"
+              aria-pressed="false"
+            >
+              <span>Strip</span>
+            </button>
 
-      </header>
+            <button
+              class="tool"
+              id="sources-toggle"
+              type="button"
+              title="Sources & Display"
+              aria-expanded="false"
+            >
+              <span>Sources</span>
+            </button>
 
-      <section class="provider-controls" id="provider-controls"></section>
+            <button class="tool icon-only" id="theme" type="button" title="Switch theme">
+              <svg class="icon-to-dark" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M13 9.6A5.4 5.4 0 0 1 6.4 3 5.6 5.6 0 1 0 13 9.6Z"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <svg class="icon-to-light" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.3" />
+                <path
+                  d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.1 3.1l1.1 1.1M11.8 11.8l1.1 1.1M12.9 3.1l-1.1 1.1M4.2 11.8l-1.1 1.1"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </header>
 
-      <main class="providers" id="providers"></main>
+        <section class="provider-controls" id="provider-controls"></section>
 
-      <footer class="deck-foot">
-        <span>v0.3.6 · Custom</span>
-        <span class="foot-links">
-          <a
-            href="https://github.com/xiaobao19/ai-quota-deck"
-            target="_blank"
-            rel="noopener noreferrer"
-          >Repo</a>
-          ·
-          <a
-            href="https://github.com/JoshuaWang2211/ai-quota-deck"
-            target="_blank"
-            rel="noopener noreferrer"
-          >Upstream</a>
-        </span>
-      </footer>
+        <main class="providers" id="providers"></main>
+
+        <aside class="detail-drawer" id="detail-drawer" aria-live="polite">
+          <div class="detail-copy">
+            <strong id="detail-title"></strong>
+            <span id="detail-body"></span>
+          </div>
+          <button class="detail-close" id="detail-close" type="button" aria-label="Close details">×</button>
+        </aside>
+
+        <footer class="deck-foot">
+          <span>v0.3.7 · Platinum</span>
+          <span class="foot-links">
+            <a href="https://github.com/xiaobao19/ai-quota-deck" target="_blank" rel="noopener noreferrer">Repo</a>
+            ·
+            <a href="https://github.com/JoshuaWang2211/ai-quota-deck" target="_blank" rel="noopener noreferrer">Upstream</a>
+          </span>
+        </footer>
+      </div>
     </div>
 
     <script type="module" src="main.js"></script>

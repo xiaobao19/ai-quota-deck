@@ -92,7 +92,10 @@ const UNAVAILABLE_RECHECK_MS = 1_800_000;
 // not flicker in and out of the warning as the clock ticks.
 const PACE_TOLERANCE = 4;
 
-const THEME_KEY = "quota-deck-theme-v2";
+const THEME_KEY = "quota-deck-theme-v3";
+const STYLE_KEY = "quota-deck-style-v1";
+const UI_STYLES = ["rings", "cells", "matrix"];
+const STYLE_LABELS = { rings: "Rings", cells: "Cells", matrix: "Matrix" };
 
 const providersEl = document.getElementById("providers");
 const providerControlsEl = document.getElementById("provider-controls");
@@ -101,6 +104,59 @@ const countdownEl = document.getElementById("countdown");
 const widgetModeEl = document.getElementById("widget-mode");
 const stripModeEl = document.getElementById("strip-mode");
 const themeEl = document.getElementById("theme");
+const styleCycleEl = document.getElementById("style-cycle");
+const styleLabelEl = document.getElementById("style-label");
+const sourcesToggleEl = document.getElementById("sources-toggle");
+const detailDrawerEl = document.getElementById("detail-drawer");
+const detailTitleEl = document.getElementById("detail-title");
+const detailBodyEl = document.getElementById("detail-body");
+const detailCloseEl = document.getElementById("detail-close");
+
+let currentStyle = UI_STYLES.includes(localStorage.getItem(STYLE_KEY))
+  ? localStorage.getItem(STYLE_KEY)
+  : "rings";
+let selectedKey = null;
+
+if (styleLabelEl) styleLabelEl.textContent = STYLE_LABELS[currentStyle];
+
+styleCycleEl?.addEventListener("click", () => {
+  const nextIdx = (UI_STYLES.indexOf(currentStyle) + 1) % UI_STYLES.length;
+  currentStyle = UI_STYLES[nextIdx];
+  localStorage.setItem(STYLE_KEY, currentStyle);
+  if (styleLabelEl) styleLabelEl.textContent = STYLE_LABELS[currentStyle];
+  closeDetail();
+  renderProviderResults();
+});
+
+sourcesToggleEl?.addEventListener("click", () => {
+  sourcesExpanded = !sourcesExpanded;
+  sourcesToggleEl.setAttribute("aria-expanded", sourcesExpanded.toString());
+  render();
+  if (sourcesExpanded) {
+    document.querySelector(".source-toggle input")?.focus();
+  }
+});
+
+detailCloseEl?.addEventListener("click", () => closeDetail());
+
+function closeDetail() {
+  selectedKey = null;
+  detailDrawerEl?.classList.remove("show");
+  providersEl.querySelectorAll(".selected").forEach((n) => n.classList.remove("selected"));
+}
+
+function openDetail(key, title, body, cardEl) {
+  if (selectedKey === key && detailDrawerEl?.classList.contains("show")) {
+    closeDetail();
+    return;
+  }
+  selectedKey = key;
+  providersEl.querySelectorAll(".selected").forEach((n) => n.classList.remove("selected"));
+  cardEl?.classList.add("selected");
+  if (detailTitleEl) detailTitleEl.textContent = title;
+  if (detailBodyEl) detailBodyEl.textContent = body;
+  detailDrawerEl?.classList.add("show");
+}
 
 let widgetPreferences = {
   visible: false,
@@ -112,24 +168,13 @@ let widgetPreferences = {
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
-// ── Theme ───────────────────────────────────────────────────────────────────
-
-const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+// ── Theme (Locked dark default unless explicitly toggled by user) ───────────
 
 themeEl.addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   localStorage.setItem(THEME_KEY, next);
   document.documentElement.dataset.theme = next;
   void emitTo("widget", "widget-theme-changed", next).catch(() => {});
-});
-
-// Follow the system only while the user has expressed no preference of their own.
-darkQuery.addEventListener("change", (event) => {
-  if (localStorage.getItem(THEME_KEY)) return;
-  document.documentElement.dataset.theme = event.matches ? "dark" : "light";
-  void emitTo("widget", "widget-theme-changed", document.documentElement.dataset.theme).catch(
-    () => {},
-  );
 });
 
 // ── Companion views ──────────────────────────────────────────────────────────
@@ -229,194 +274,63 @@ function el(tag, className, text) {
   return node;
 }
 
-function renderWindow(window_) {
-  const percent = displayedPercent(window_.percent, widgetPreferences.usage_display);
-  const pace = pacePercent(window_);
-  const displayedPace =
-    pace === null ? null : displayedPercent(pace, widgetPreferences.usage_display);
-
-  const row = el("div", "row");
-  row.style.setProperty("--meter", meterVar(window_.percent, window_.severity));
-  row.style.setProperty("--fill", `${percent}%`);
-
-  const head = el("div", "row-head");
-  head.append(el("span", "row-label", window_.label));
-
-  const figure = el("span", "row-figure", Math.round(percent).toString());
-  figure.append(el("span", "unit", `% ${usageDisplayLabel(widgetPreferences.usage_display)}`));
-  head.append(figure);
-  row.append(head);
-
-  const track = el("div", "track");
-  track.append(el("div", "track-fill"));
-  if (displayedPace !== null) {
-    const mark = el("div", "track-pace");
-    mark.style.setProperty("--pace-at", `${displayedPace}%`);
-    track.append(mark);
+function toneForWindow(window_, idx) {
+  const sev = window_.severity;
+  if (sev === "critical" || sev === "severe" || window_.percent >= 90) {
+    return { tone: "crit", stroke: "#f43f5e", valClass: "tone-crit" };
   }
-  row.append(track);
+  if (sev === "warning" || window_.percent >= 70) {
+    return { tone: "warn", stroke: "#f59e0b", valClass: "tone-warn" };
+  }
+  return idx % 2 === 1
+    ? { tone: "jade", stroke: "#34d399", valClass: "" }
+    : { tone: "plat", stroke: "#f8fafc", valClass: "" };
+}
 
+function splitWindowLabel(providerName, rawLabel) {
+  const parts = rawLabel.split("·").map((s) => s.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    return { name: parts[1], period: parts[0] };
+  }
+  return { name: providerName, period: rawLabel };
+}
+
+function buildDetailText(provider, quota, window_) {
+  const bits = [];
+  const pct = Math.round(displayedPercent(window_.percent, widgetPreferences.usage_display));
+  bits.push(`${pct}% ${usageDisplayLabel(widgetPreferences.usage_display)}`);
+  if (quota.plan) bits.push(`Plan: ${quota.plan}`);
   const reset = untilReset(window_.resets_at);
-  if (reset) {
-    const note = el("p", "row-note", reset);
-    if (pace !== null && window_.percent > pace + PACE_TOLERANCE) {
-      note.append(document.createTextNode(" · "));
-      note.append(el("span", "ahead", "ahead of pace"));
-    }
-    row.append(note);
+  if (reset) bits.push(reset);
+  const pace = pacePercent(window_);
+  if (pace !== null && window_.percent > pace + PACE_TOLERANCE) {
+    bits.push("Ahead of pace");
   }
-
-  return row;
-}
-
-function renderProvider(provider, quota) {
-  const section = el("section", "provider");
-
-  const head = el("div", "provider-head");
-  head.append(el("h2", "provider-name", provider.name));
-
-  if (quota?.status === "ok" && quota.plan) {
-    head.append(el("span", "plan", quota.plan));
-  }
-  if (quota?.status === "ok" && quota.stale) {
-    head.append(el("span", "badge", "cached"));
-  }
-  section.append(head);
-
-  if (!quota) {
-    section.append(el("p", "note", "Reading…"));
-    return section;
-  }
-
-  // Nothing is wrong here — the account just has no quota of this kind. Say it
-  // plainly and quietly; most people who install the deck will see at least one.
-  if (quota.status === "unavailable") {
-    section.append(el("p", "note quiet", quota.message));
-    return section;
-  }
-
-  // Another application owns this credential and must renew it. Treating this
-  // as a transient error would promise retries that cannot possibly help.
-  if (quota.status === "action_required") {
-    section.append(el("p", "note", quota.message));
-    return section;
-  }
-
-  if (quota.status === "error") {
-    // The Rust side phrases these as something to do, not as a stack trace.
-    const note = el("p", "note", quota.message);
-    // A provider we are deliberately leaving alone is waiting, not broken. Say
-    // which, or the card looks stuck.
-    const waitMs = slot(provider.id).backoffUntil - Date.now();
-    if (waitMs > 0) {
-      note.append(document.createTextNode(` Retrying in ${duration(Math.ceil(waitMs / 1000))}.`));
-    }
-    section.append(note);
-    return section;
-  }
-
-  for (const window_ of quota.windows) {
-    section.append(renderWindow(window_));
-  }
-
   if (quota.breakdown?.length) {
-    const list = el("ul", "slices");
-    for (const slice of quota.breakdown) {
-      const item = el("li", null, slice.label);
-      item.append(el("span", null, `${Math.round(slice.percent)}%`));
-      list.append(item);
-    }
-    section.append(list);
+    bits.push(
+      quota.breakdown.map((s) => `${s.label} ${Math.round(s.percent)}%`).join(" / "),
+    );
   }
-
   if (quota.stale) {
-    const when = quota.stale.observed_at ? ago(quota.stale.observed_at) : "unknown age";
-    const note = el("p", "note stale", `From ${quota.stale.source} · ${when}`);
-    if (quota.stale.reason) {
-      note.append(document.createElement("br"), document.createTextNode(quota.stale.reason));
-      const waitMs = slot(provider.id).backoffUntil - Date.now();
-      if (waitMs > 0) {
-        note.append(
-          document.createTextNode(` Retrying in ${duration(Math.ceil(waitMs / 1000))}.`),
-        );
-      }
-    }
-    section.append(note);
+    const when = quota.stale.observed_at ? ago(quota.stale.observed_at) : "cached";
+    bits.push(`Cached (${quota.stale.source}, ${when})`);
+    if (quota.stale.reason) bits.push(quota.stale.reason);
   }
-
-  return section;
-}
-
-function renderEmptyState(checked, allHidden) {
-  const section = el("section", "provider-empty");
-  if (allHidden) {
-    section.append(el("h2", null, "All providers hidden"));
-    section.append(el("p", null, "Use AI sources above to bring a provider back."));
-    return section;
-  }
-  section.append(el("h2", null, checked ? "No providers detected" : "Checking for providers…"));
-  section.append(
-    el(
-      "p",
-      null,
-      checked
-        ? "Run Claude Code, Codex, or Antigravity IDE once, or set up the optional Browser Bridge for Gemini and Grok."
-        : "Looking for existing Claude Code, Codex, Antigravity, Gemini, and Grok sign-ins.",
-    ),
-  );
-  return section;
+  return bits.join(" · ");
 }
 
 function renderProviderControls(missingProviders) {
   providerControlsEl.replaceChildren();
-
-  const activeIds = new Set(activeProviders().map(({ id }) => id));
-  const displayName = widgetPreferences.usage_display === "remaining" ? "Remaining" : "Used";
-  const button = el("button", "sources-trigger");
-  button.type = "button";
-  button.setAttribute("aria-expanded", sourcesExpanded.toString());
-  button.setAttribute("aria-controls", "source-picker");
-  button.setAttribute(
-    "aria-label",
-    `Choose AI sources and quota display. ${activeIds.size} of ${PROVIDERS.length} shown; values show ${displayName.toLowerCase()}.`,
-  );
-
-  const orbit = el("span", "source-orbit");
-  orbit.setAttribute("aria-hidden", "true");
-  for (const provider of PROVIDERS) {
-    const dot = el("span", "source-dot");
-    dot.dataset.source = provider.id;
-    if (!activeIds.has(provider.id)) dot.classList.add("is-hidden");
-    orbit.append(dot);
-  }
-
-  const copy = el("span", "sources-trigger-copy");
-  copy.append(
-    el("span", "sources-trigger-label", "AI sources & display"),
-    el(
-      "span",
-      "sources-trigger-meta",
-      `${activeIds.size} of ${PROVIDERS.length} shown · ${displayName}`,
-    ),
-  );
-  button.append(orbit, copy, el("span", "sources-chevron"));
-  button.addEventListener("click", () => {
-    sourcesExpanded = !sourcesExpanded;
-    render();
-    if (sourcesExpanded) {
-      document.querySelector(".source-toggle input")?.focus();
-    }
-  });
-  providerControlsEl.append(button);
-
+  sourcesToggleEl?.setAttribute("aria-expanded", sourcesExpanded.toString());
   if (!sourcesExpanded) return;
 
+  const activeIds = new Set(activeProviders().map(({ id }) => id));
   const panel = el("div", "source-picker");
   panel.id = "source-picker";
   const heading = el("div", "source-picker-head");
   heading.append(
-    el("strong", null, "Displayed providers"),
-    el("span", null, "Hidden sources are not polled."),
+    el("strong", null, "Sources & Display"),
+    el("span", null, `${activeIds.size} of ${PROVIDERS.length} active`),
   );
   panel.append(heading);
 
@@ -610,18 +524,124 @@ function render() {
   renderProviderControls(missing);
 }
 
-// Provider calls finish independently. Update cards and the companion as each
-// one lands without rebuilding the source picker under a user's keyboard focus.
+function renderEmptyState(checked, allHidden) {
+  const section = el("section", "provider-empty");
+  if (allHidden) {
+    section.append(el("h2", null, "All providers hidden"));
+    section.append(el("p", null, "Click Sources above to re-enable a provider."));
+    return section;
+  }
+  section.append(el("h2", null, checked ? "No providers detected" : "Checking providers…"));
+  section.append(
+    el(
+      "p",
+      null,
+      checked
+        ? "Sign in to Antigravity App/IDE, Codex, or Claude Code, or open Sources for Browser Bridge setup."
+        : "Reading local quota status…",
+    ),
+  );
+  return section;
+}
+
 function renderProviderResults() {
   const active = activeProviders();
   const checked = allProvidersChecked();
   const configured = configuredProviders();
 
-  providersEl.replaceChildren(
-    ...(configured.length
-      ? configured.map((provider) => renderProvider(provider, results[provider.id]))
-      : [renderEmptyState(checked, active.length === 0)]),
-  );
+  if (!configured.length) {
+    providersEl.replaceChildren(renderEmptyState(checked, active.length === 0));
+    publishWidgetSnapshot();
+    return;
+  }
+
+  const containerClass =
+    currentStyle === "rings"
+      ? "rings-grid"
+      : currentStyle === "cells"
+        ? "cells-stack"
+        : "matrix-stack";
+  const container = el("div", containerClass);
+  let itemIdx = 0;
+
+  for (const provider of configured) {
+    const quota = results[provider.id];
+    if (!quota || quota.status !== "ok" || !quota.windows?.length) {
+      const card = el("div", "status-card");
+      const msg =
+        quota?.message || (quota ? quota.status : "Reading…");
+      card.append(el("strong", null, provider.name), el("span", null, quota?.status === "error" ? "Needs attention" : msg));
+      const key = `${provider.id}::status`;
+      if (selectedKey === key) card.classList.add("selected");
+      card.addEventListener("click", () => openDetail(key, provider.name, msg, card));
+      container.append(card);
+      continue;
+    }
+
+    for (const window_ of quota.windows) {
+      const idx = itemIdx++;
+      const pct = Math.max(
+        0,
+        Math.min(100, Math.round(displayedPercent(window_.percent, widgetPreferences.usage_display))),
+      );
+      const { tone, stroke, valClass } = toneForWindow(window_, idx);
+      const { name, period } = splitWindowLabel(provider.name, window_.label);
+      const key = `${provider.id}::${window_.label}`;
+      const detailTitle = `${provider.name} · ${name} (${period})`;
+      const detailText = buildDetailText(provider, quota, window_);
+
+      if (currentStyle === "rings") {
+        const card = el("div", "ring-card");
+        if (selectedKey === key) card.classList.add("selected");
+        const arcLen = 188.5;
+        const offset = (arcLen * (1 - pct / 100)).toFixed(1);
+        card.innerHTML = `
+          <div class="ring-svg-wrap">
+            <svg viewBox="0 0 100 100">
+              <circle class="ring-bg" cx="50" cy="50" r="40" stroke-dasharray="188.5 251.3"/>
+              <circle class="ring-fg" cx="50" cy="50" r="40" stroke="${stroke}" stroke-dasharray="188.5 251.3" stroke-dashoffset="${offset}" style="filter:drop-shadow(0 0 6px ${stroke}66)"/>
+            </svg>
+            <div class="ring-center"><div class="ring-val ${valClass}">${pct}<small>%</small></div></div>
+          </div>`;
+        card.append(el("div", "ring-name", name), el("div", "ring-period", period));
+        card.addEventListener("click", () => openDetail(key, detailTitle, detailText, card));
+        container.append(card);
+      } else if (currentStyle === "cells") {
+        const card = el("div", `cell-card ${tone}`);
+        if (selectedKey === key) card.classList.add("selected");
+        card.style.setProperty("--w", `${pct}%`);
+        card.append(el("div", "cell-fill"));
+        const row = el("div", "cell-row");
+        const meta = el("div", "cell-meta");
+        meta.append(el("span", "cell-prov", provider.name), el("span", "cell-name", `${name} · ${period}`));
+        const val = el("div", `cell-val ${valClass}`, `${pct}`);
+        val.append(el("small", null, "%"));
+        row.append(meta, val);
+        card.append(row);
+        card.addEventListener("click", () => openDetail(key, detailTitle, detailText, card));
+        container.append(card);
+      } else {
+        const card = el("div", "matrix-card");
+        if (selectedKey === key) card.classList.add("selected");
+        const top = el("div", "matrix-top");
+        const meta = el("div", "matrix-meta");
+        meta.append(el("span", "matrix-prov", provider.name), el("span", "matrix-name", `${name} · ${period}`));
+        const val = el("div", `matrix-val ${valClass}`, `${pct}`);
+        val.append(el("small", null, "%"));
+        top.append(meta, val);
+        const bar = el("div", "matrix-bar");
+        const filled = pct === 0 ? 0 : Math.max(1, Math.round((pct / 100) * 20));
+        for (let i = 0; i < 20; i++) {
+          bar.append(el("div", i < filled ? `seg on ${tone}` : "seg"));
+        }
+        card.append(top, bar);
+        card.addEventListener("click", () => openDetail(key, detailTitle, detailText, card));
+        container.append(card);
+      }
+    }
+  }
+
+  providersEl.replaceChildren(container);
   publishWidgetSnapshot();
 }
 
@@ -657,7 +677,7 @@ let sourcesExpanded = false;
 let bridgePath = null;
 
 document.addEventListener("pointermove", (event) => {
-  const card = event.target?.closest?.(".provider, .sources-trigger");
+  const card = event.target?.closest?.(".ring-card");
   if (!card) return;
   const rect = card.getBoundingClientRect();
   card.style.setProperty("--mx", `${(event.clientX - rect.left).toFixed(1)}px`);
@@ -665,10 +685,140 @@ document.addEventListener("pointermove", (event) => {
 });
 
 document.addEventListener("pointerdown", (event) => {
-  if (!sourcesExpanded || providerControlsEl.contains(event.target)) return;
+  if (
+    !sourcesExpanded ||
+    providerControlsEl.contains(event.target) ||
+    sourcesToggleEl?.contains(event.target)
+  ) {
+    return;
+  }
   sourcesExpanded = false;
   render();
 });
+
+// ── Antigravity-Inspired Magnetic Spring-Lattice Particle Field ─────────────
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const bgCanvas = document.getElementById("particles");
+  const fxCanvas = document.getElementById("fx-layer");
+  const shell = document.getElementById("deck-shell");
+  if (!bgCanvas || !fxCanvas || !shell) return;
+  const bgCtx = bgCanvas.getContext("2d");
+  const fxCtx = fxCanvas.getContext("2d");
+  let w = 0;
+  let h = 0;
+  let dots = [];
+  const waves = [];
+  const mouse = { x: -999, y: -999, active: false };
+
+  function buildLattice() {
+    dots = [];
+    const spacing = 22;
+    for (let y = 12; y < h; y += spacing) {
+      for (let x = 12; x < w; x += spacing) {
+        dots.push({ ox: x, oy: y, x, y, vx: 0, vy: 0, phase: x * 0.018 + y * 0.014 });
+      }
+    }
+  }
+
+  function resize() {
+    const r = shell.getBoundingClientRect();
+    w = bgCanvas.width = fxCanvas.width = r.width;
+    h = bgCanvas.height = fxCanvas.height = r.height;
+    buildLattice();
+  }
+  resize();
+  new ResizeObserver(resize).observe(shell);
+
+  shell.addEventListener("pointermove", (e) => {
+    const r = shell.getBoundingClientRect();
+    mouse.x = e.clientX - r.left;
+    mouse.y = e.clientY - r.top;
+    mouse.active = true;
+  });
+  shell.addEventListener("pointerleave", () => {
+    mouse.active = false;
+    mouse.x = mouse.y = -999;
+  });
+  shell.addEventListener("pointerdown", (e) => {
+    const r = shell.getBoundingClientRect();
+    waves.push({ x: e.clientX - r.left, y: e.clientY - r.top, radius: 0, speed: 5.2, max: 240, life: 1 });
+  });
+
+  let t = 0;
+  function tick() {
+    if (document.hidden) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    t += 0.018;
+    bgCtx.clearRect(0, 0, w, h);
+    fxCtx.clearRect(0, 0, w, h);
+    const isDark = document.documentElement.dataset.theme === "dark";
+
+    for (let i = waves.length - 1; i >= 0; i--) {
+      const wv = waves[i];
+      wv.radius += wv.speed;
+      wv.life = Math.max(0, 1 - wv.radius / wv.max);
+      if (wv.life <= 0) waves.splice(i, 1);
+    }
+
+    for (const d of dots) {
+      let tx = d.ox + Math.sin(t + d.phase) * 1.4;
+      let ty = d.oy + Math.cos(t * 0.85 + d.phase) * 1.4;
+      let energy = 0;
+
+      if (mouse.active) {
+        const dx = d.ox - mouse.x;
+        const dy = d.oy - mouse.y;
+        const dist = Math.hypot(dx, dy);
+        const radius = 115;
+        if (dist < radius && dist > 0.5) {
+          const f = Math.pow(1 - dist / radius, 2);
+          tx += (dx / dist) * f * 12;
+          ty += (dy / dist) * f * 12;
+          energy = Math.max(energy, f * 0.85);
+        }
+      }
+
+      for (const wv of waves) {
+        const dx = d.ox - wv.x;
+        const dy = d.oy - wv.y;
+        const dist = Math.hypot(dx, dy);
+        const band = Math.abs(dist - wv.radius);
+        if (band < 34) {
+          const wf = (1 - band / 34) * wv.life;
+          if (dist > 0.5) {
+            tx += (dx / dist) * wf * 9;
+            ty += (dy / dist) * wf * 9;
+          }
+          energy = Math.max(energy, wf);
+        }
+      }
+
+      d.vx = (d.vx + (tx - d.x) * 0.14) * 0.78;
+      d.vy = (d.vy + (ty - d.y) * 0.14) * 0.78;
+      d.x += d.vx;
+      d.y += d.vy;
+
+      if (energy > 0.04) {
+        fxCtx.beginPath();
+        fxCtx.arc(d.x, d.y, 1.0 + energy * 1.45, 0, Math.PI * 2);
+        fxCtx.fillStyle = isDark
+          ? `rgba(248, 250, 252, ${0.14 + energy * 0.62})`
+          : `rgba(15, 23, 42, ${0.12 + energy * 0.45})`;
+        fxCtx.fill();
+      } else {
+        bgCtx.beginPath();
+        bgCtx.arc(d.x, d.y, 0.85, 0, Math.PI * 2);
+        bgCtx.fillStyle = isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.08)";
+        bgCtx.fill();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
 
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !sourcesExpanded) return;

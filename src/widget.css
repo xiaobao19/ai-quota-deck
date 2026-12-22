@@ -15,15 +15,15 @@
 }
 
 :root[data-theme="dark"] {
-  --surface: rgba(6, 10, 18, 0.93);
-  --surface-edge: rgba(56, 189, 248, 0.28);
+  --surface: rgba(7, 8, 11, 0.94);
+  --surface-edge: rgba(255, 255, 255, 0.2);
   --header: rgba(255, 255, 255, 0.03);
   --title: #f8fafc;
   --label: #94a3b8;
   --muted: #64748b;
-  --rule: rgba(148, 163, 184, 0.13);
-  --hover: rgba(56, 189, 248, 0.14);
-  --ok: #10b981;
+  --rule: rgba(255, 255, 255, 0.1);
+  --hover: rgba(255, 255, 255, 0.12);
+  --ok: #34d399;
   --warning: #f59e0b;
   --critical: #f43f5e;
 }
@@ -55,9 +55,8 @@ body {
   border-radius: 10px;
   background: var(--surface);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 8px 26px rgba(0, 0, 0, 0.42),
-    0 0 18px rgba(56, 189, 248, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 28px rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(18px);
 }
 
