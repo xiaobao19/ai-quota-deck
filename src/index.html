@@ -19,8 +19,8 @@
       <canvas id="fx-layer" aria-hidden="true"></canvas>
 
       <div class="deck-inner">
-        <header class="deck-head">
-          <div class="brand-wrap">
+        <header class="deck-head" data-tauri-drag-region>
+          <div class="brand-wrap" data-tauri-drag-region>
             <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
               <defs>
                 <linearGradient id="hq-bg" x1="0" y1="0" x2="1" y2="1">
@@ -113,6 +113,20 @@
                 />
               </svg>
             </button>
+
+            <span class="win-sep" aria-hidden="true"></span>
+
+            <div class="win-controls" aria-label="Window controls">
+              <button class="win-btn" id="win-min" type="button" title="Minimize" aria-label="Minimize">
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" /></svg>
+              </button>
+              <button class="win-btn" id="win-max" type="button" title="Maximize" aria-label="Maximize">
+                <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" /></svg>
+              </button>
+              <button class="win-btn close" id="win-close" type="button" title="Hide to tray" aria-label="Hide to tray">
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" /></svg>
+              </button>
+            </div>
           </div>
         </header>
 

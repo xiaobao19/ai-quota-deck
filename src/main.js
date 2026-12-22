@@ -12,6 +12,7 @@ import {
 import { displayedPercent, usageDisplayLabel } from "./widget-model.js";
 const { invoke } = window.__TAURI__.core;
 const { emitTo, listen } = window.__TAURI__.event;
+const currentWindow = window.__TAURI__?.window?.getCurrentWindow?.();
 
 const PROVIDERS = [
   {
@@ -138,6 +139,21 @@ sourcesToggleEl?.addEventListener("click", () => {
 });
 
 detailCloseEl?.addEventListener("click", () => closeDetail());
+
+// ── Frameless Window Controls ───────────────────────────────────────────────
+document.getElementById("win-min")?.addEventListener("click", () => {
+  void currentWindow?.minimize?.().catch(() => {});
+});
+document.getElementById("win-max")?.addEventListener("click", () => {
+  void currentWindow?.toggleMaximize?.().catch(() => {});
+});
+document.getElementById("win-close")?.addEventListener("click", () => {
+  void currentWindow?.close?.().catch(() => {});
+});
+document.querySelector(".deck-head")?.addEventListener("dblclick", (event) => {
+  if (event.target.closest("button")) return;
+  void currentWindow?.toggleMaximize?.().catch(() => {});
+});
 
 function closeDetail() {
   selectedKey = null;
@@ -544,6 +560,25 @@ function renderEmptyState(checked, allHidden) {
   return section;
 }
 
+function groupDotTone(quota) {
+  if (!quota || quota.status !== "ok" || !quota.windows?.length) return "muted";
+  let worst = "ok";
+  for (const w of quota.windows) {
+    const t = toneForWindow(w, 0).tone;
+    if (t === "crit") return "crit";
+    if (t === "warn") worst = "warn";
+  }
+  return worst;
+}
+
+function groupBadgeText(quota) {
+  if (!quota) return "";
+  const parts = [];
+  if (quota.stale) parts.push("cached");
+  if (quota.plan) parts.push(quota.plan);
+  return parts.join(" · ");
+}
+
 function renderProviderResults() {
   const active = activeProviders();
   const checked = allProvidersChecked();
@@ -555,29 +590,43 @@ function renderProviderResults() {
     return;
   }
 
+  const groupsWrap = el("div", "provider-groups");
   const containerClass =
     currentStyle === "rings"
       ? "rings-grid"
       : currentStyle === "cells"
         ? "cells-stack"
         : "matrix-stack";
-  const container = el("div", containerClass);
   let itemIdx = 0;
 
   for (const provider of configured) {
     const quota = results[provider.id];
+    const groupSection = el("section", "provider-group");
+
+    const head = el("div", "group-head");
+    const title = el("span", "group-title");
+    title.append(el("span", `group-dot ${groupDotTone(quota)}`), document.createTextNode(provider.name));
+    head.append(title, el("span", "group-rule"));
+    const badge = groupBadgeText(quota);
+    if (badge) head.append(el("span", "group-badge", badge));
+    groupSection.append(head);
+
     if (!quota || quota.status !== "ok" || !quota.windows?.length) {
       const card = el("div", "status-card");
-      const msg =
-        quota?.message || (quota ? quota.status : "Reading…");
-      card.append(el("strong", null, provider.name), el("span", null, quota?.status === "error" ? "Needs attention" : msg));
+      const msg = quota?.message || (quota ? quota.status : "Reading…");
+      card.append(
+        el("strong", null, provider.name),
+        el("span", null, quota?.status === "error" ? "Needs attention" : msg),
+      );
       const key = `${provider.id}::status`;
       if (selectedKey === key) card.classList.add("selected");
       card.addEventListener("click", () => openDetail(key, provider.name, msg, card));
-      container.append(card);
+      groupSection.append(card);
+      groupsWrap.append(groupSection);
       continue;
     }
 
+    const container = el("div", containerClass);
     for (const window_ of quota.windows) {
       const idx = itemIdx++;
       const pct = Math.max(
@@ -613,7 +662,7 @@ function renderProviderResults() {
         card.append(el("div", "cell-fill"));
         const row = el("div", "cell-row");
         const meta = el("div", "cell-meta");
-        meta.append(el("span", "cell-prov", provider.name), el("span", "cell-name", `${name} · ${period}`));
+        meta.append(el("span", "cell-name", name), el("span", "cell-prov", period));
         const val = el("div", `cell-val ${valClass}`, `${pct}`);
         val.append(el("small", null, "%"));
         row.append(meta, val);
@@ -625,7 +674,7 @@ function renderProviderResults() {
         if (selectedKey === key) card.classList.add("selected");
         const top = el("div", "matrix-top");
         const meta = el("div", "matrix-meta");
-        meta.append(el("span", "matrix-prov", provider.name), el("span", "matrix-name", `${name} · ${period}`));
+        meta.append(el("span", "matrix-name", name), el("span", "matrix-prov", period));
         const val = el("div", `matrix-val ${valClass}`, `${pct}`);
         val.append(el("small", null, "%"));
         top.append(meta, val);
@@ -639,9 +688,12 @@ function renderProviderResults() {
         container.append(card);
       }
     }
+
+    groupSection.append(container);
+    groupsWrap.append(groupSection);
   }
 
-  providersEl.replaceChildren(container);
+  providersEl.replaceChildren(groupsWrap);
   publishWidgetSnapshot();
 }
 

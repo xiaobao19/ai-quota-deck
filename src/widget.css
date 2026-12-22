@@ -1,31 +1,39 @@
 :root {
-  --surface: rgba(238, 243, 249, 0.94);
-  --surface-edge: rgba(52, 73, 94, 0.2);
-  --header: rgba(255, 255, 255, 0.38);
-  --title: #2c3e50;
-  --label: #687778;
-  --muted: #879394;
-  --rule: rgba(0, 0, 0, 0.08);
-  --hover: rgba(255, 255, 255, 0.65);
-  --ok: #27ae60;
-  --warning: #d88700;
-  --critical: #e74c3c;
+  --surface: rgba(244, 246, 249, 0.94);
+  --surface-edge: rgba(15, 23, 42, 0.16);
+  --header: rgba(255, 255, 255, 0.55);
+  --tile: rgba(15, 23, 42, 0.035);
+  --tile-edge: rgba(15, 23, 42, 0.08);
+  --title: #0f172a;
+  --section: #334155;
+  --label: #64748b;
+  --muted: #8b97a8;
+  --rule: rgba(15, 23, 42, 0.09);
+  --track: rgba(15, 23, 42, 0.1);
+  --hover: rgba(15, 23, 42, 0.08);
+  --ok: #059669;
+  --warning: #d97706;
+  --critical: #e11d48;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
 }
 
 :root[data-theme="dark"] {
-  --surface: rgba(7, 8, 11, 0.94);
-  --surface-edge: rgba(255, 255, 255, 0.2);
-  --header: rgba(255, 255, 255, 0.03);
+  --surface: rgba(9, 11, 15, 0.94);
+  --surface-edge: rgba(255, 255, 255, 0.16);
+  --header: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01));
+  --tile: rgba(255, 255, 255, 0.03);
+  --tile-edge: rgba(255, 255, 255, 0.075);
   --title: #f8fafc;
+  --section: #cbd5e1;
   --label: #94a3b8;
   --muted: #64748b;
-  --rule: rgba(255, 255, 255, 0.1);
-  --hover: rgba(255, 255, 255, 0.12);
+  --rule: rgba(255, 255, 255, 0.08);
+  --track: rgba(255, 255, 255, 0.085);
+  --hover: rgba(255, 255, 255, 0.11);
   --ok: #34d399;
   --warning: #f59e0b;
-  --critical: #f43f5e;
+  --critical: #fb7185;
 }
 
 * {
@@ -43,6 +51,7 @@ body {
   font-family: var(--font);
   user-select: none;
   cursor: default;
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
@@ -52,60 +61,79 @@ body {
 .widget {
   overflow: hidden;
   border: 1px solid var(--surface-edge);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--surface);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 10px 28px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(18px);
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    0 18px 40px rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(22px);
+}
+
+.strip-logo {
+  display: none;
 }
 
 .widget-head {
   display: flex;
   align-items: center;
-  min-height: 29px;
-  padding: 4px 6px 4px 9px;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 7px 9px 7px 11px;
   border-bottom: 1px solid var(--rule);
   background: var(--header);
 }
 
+.widget-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.widget-logo {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
 .widget-title {
   color: var(--title);
-  font-size: 9.5px;
-  font-weight: 650;
-  letter-spacing: 0.13em;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .widget-status {
   flex: 0 1 auto;
   min-width: 0;
-  margin-left: 8px;
   overflow: hidden;
   color: var(--muted);
-  font-size: 8.5px;
-  text-align: right;
+  font-size: 9.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .widget-controls {
   display: flex;
-  gap: 1px;
-  margin-left: 5px;
+  gap: 2px;
+  margin-left: 6px;
+  flex: none;
 }
 
 .widget-controls button {
   display: grid;
   width: 22px;
-  height: 20px;
-  padding: 3px;
+  height: 22px;
+  padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
   place-items: center;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 #taskbar-overlay {
@@ -126,17 +154,12 @@ body {
   color: var(--title);
 }
 
-.widget-controls button:focus-visible {
-  outline: 2px solid #3498db;
-  outline-offset: -1px;
-}
-
 .widget-controls svg {
-  width: 13px;
-  height: 13px;
+  width: 12.5px;
+  height: 12.5px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.25;
+  stroke-width: 1.35;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -153,19 +176,17 @@ body {
   display: block;
 }
 
+/* ── Widget Providers (Grouped Platinum Tiles + Micro Beams) ─────────────── */
+
 .widget-providers {
-  min-height: 34px;
+  padding: 4px 0;
 }
 
 .widget-provider {
-  display: grid;
-  /* Measured: ANTIGRAVITY beside its cached badge needs 101px. Strip overrides
-     this with max-content columns, so only the Widget pays for it. */
-  grid-template-columns: 104px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 12px;
-  min-height: 30px;
-  padding: 6px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 11px;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -174,27 +195,22 @@ body {
 }
 
 .widget-provider.cached {
-  opacity: 0.7;
-}
-
-.provider-identity,
-.widget-metrics,
-.widget-metric {
-  display: flex;
-  align-items: baseline;
+  opacity: 0.78;
 }
 
 .provider-identity {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
-  gap: 4px;
 }
 
 .provider-name {
   overflow: hidden;
-  color: var(--title);
+  color: var(--section);
   font-size: 10px;
-  font-weight: 680;
-  letter-spacing: 0.065em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
@@ -202,35 +218,62 @@ body {
 
 .cached-label {
   color: var(--muted);
-  font-size: 7.5px;
-}
-
-.widget-metrics {
-  justify-content: flex-start;
-  gap: 9px;
-  min-width: 0;
-}
-
-.widget-metric {
-  gap: 3px;
+  font-size: 9px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
+.widget-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-width: 0;
+}
+
+.widget-metrics.single {
+  grid-template-columns: 1fr;
+}
+
+.widget-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--tile-edge);
+  background: var(--tile);
+  min-width: 0;
+}
+
+.metric-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.metric-dot {
+  display: none;
+}
+
 .metric-period {
-  max-width: 56px;
   overflow: hidden;
   color: var(--label);
-  font-size: 8.5px;
+  font-size: 10.5px;
+  font-weight: 500;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .metric-value {
   font-family: var(--font-mono);
   color: var(--ok);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 12px color-mix(in srgb, currentColor 58%, transparent);
+  text-shadow: 0 0 12px color-mix(in srgb, currentColor 45%, transparent);
+  flex: none;
 }
 
 .widget-metric.warning .metric-value {
@@ -247,6 +290,31 @@ body {
   color: var(--muted);
 }
 
+.metric-bar {
+  height: 3px;
+  border-radius: 99px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.metric-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--ok);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 65%, transparent);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.widget-metric.warning .metric-fill {
+  background: var(--warning);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--warning) 65%, transparent);
+}
+
+.widget-metric.critical .metric-fill {
+  background: var(--critical);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--critical) 65%, transparent);
+}
+
 .provider-state {
   font-size: 11px;
   font-weight: 650;
@@ -254,70 +322,83 @@ body {
 
 .widget-empty {
   margin: 0;
-  padding: 12px;
+  padding: 14px 12px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 10.5px;
   text-align: center;
 }
 
-/* Strip is a compact floating view. It stays movable and never changes the
-   Windows work area. */
+/* ── Strip Mode (36px Sleek Platinum Telemetry Pill) ─────────────────────── */
+
 :root[data-mode="strip"] body {
   padding: 4px;
 }
 
 :root[data-mode="strip"] .widget {
   display: flex;
+  align-items: center;
   width: 100%;
-  height: 32px;
-  border-radius: 7px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  height: 36px;
+  padding-left: 9px;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 26px rgba(0, 0, 0, 0.58);
   cursor: move;
+}
+
+:root[data-mode="strip"] .strip-logo {
+  display: flex;
+  align-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  flex: none;
+}
+
+:root[data-mode="strip"] .strip-logo svg {
+  width: 16px;
+  height: 16px;
 }
 
 :root[data-mode="strip"] .widget-head {
   order: 2;
   flex: 0 0 auto;
-  min-height: 30px;
+  min-height: 34px;
   padding: 0 6px;
   border-bottom: 0;
   border-left: 1px solid var(--rule);
+  background: transparent;
 }
 
-:root[data-mode="strip"] .widget-title,
-:root[data-mode="strip"] .widget-status,
+:root[data-mode="strip"] .widget-brand,
 :root[data-mode="strip"] #lock-widget,
-:root[data-mode="strip"] .cached-label {
+:root[data-mode="strip"] .cached-label,
+:root[data-mode="strip"] .metric-bar {
   display: none;
 }
 
 :root[data-mode="strip"] .widget-controls {
-  gap: 3px;
+  gap: 2px;
   margin-left: 0;
-}
-
-:root[data-mode="strip"] .widget-controls button {
-  width: 22px;
-  height: 22px;
 }
 
 :root[data-mode="strip"] .widget-providers {
   display: flex;
+  align-items: center;
   flex: 1;
-  justify-content: center;
+  padding: 0;
   min-width: 0;
-  min-height: 30px;
   overflow: hidden;
 }
 
 :root[data-mode="strip"] .widget-provider {
   flex: 0 0 auto;
-  grid-template-columns: max-content max-content;
-  column-gap: 9px;
-  max-width: none;
-  min-width: 0;
-  min-height: 30px;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
   padding: 0 10px;
+  height: 22px;
   border-right: 1px solid var(--rule);
   border-bottom: 0;
 }
@@ -326,8 +407,66 @@ body {
   border-right: 0;
 }
 
+:root[data-mode="strip"] .provider-name {
+  color: var(--label);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+:root[data-mode="strip"] .widget-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:root[data-mode="strip"] .widget-metric {
+  flex-direction: row;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+:root[data-mode="strip"] .metric-head {
+  align-items: center;
+  gap: 4px;
+}
+
+:root[data-mode="strip"] .metric-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 6px var(--ok);
+  flex: none;
+}
+
+:root[data-mode="strip"] .widget-metric.warning .metric-dot {
+  background: var(--warning);
+  box-shadow: 0 0 6px var(--warning);
+}
+
+:root[data-mode="strip"] .widget-metric.critical .metric-dot {
+  background: var(--critical);
+  box-shadow: 0 0 6px var(--critical);
+}
+
+:root[data-mode="strip"] .widget-metric.unavailable .metric-dot {
+  display: none;
+}
+
+:root[data-mode="strip"] .metric-period {
+  font-size: 9.5px;
+  color: var(--muted);
+  max-width: 44px;
+}
+
+:root[data-mode="strip"] .metric-value {
+  font-size: 12.5px;
+}
+
 :root[data-mode="strip"] .widget-empty {
-  align-self: center;
   padding: 0 14px;
 }
 

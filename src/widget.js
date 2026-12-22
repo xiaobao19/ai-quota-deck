@@ -16,6 +16,7 @@ const providersEl = document.getElementById("widget-providers");
 const statusEl = document.getElementById("widget-status");
 const dragHandleEl = document.getElementById("widget-drag-handle");
 const widgetEl = document.querySelector(".widget");
+const stripLogoEl = document.querySelector(".strip-logo");
 const openDashboardEl = document.getElementById("open-dashboard");
 const taskbarOverlayEl = document.getElementById("taskbar-overlay");
 const lockWidgetEl = document.getElementById("lock-widget");
@@ -52,10 +53,10 @@ function duration(seconds) {
 }
 
 function age(timestampMs) {
-  if (!timestampMs) return "Waiting for data";
+  if (!timestampMs) return "Waiting…";
   const seconds = Math.max(0, Math.floor((Date.now() - timestampMs) / 1_000));
-  if (seconds < 60) return "Updated just now";
-  return `Updated ${duration(seconds)} ago`;
+  if (seconds < 60) return "just now";
+  return `${duration(seconds)} ago`;
 }
 
 function staleDetails(providerId, quota) {
@@ -71,19 +72,30 @@ function staleDetails(providerId, quota) {
 }
 
 function renderMetric(window_) {
-  const metric = el("span", `widget-metric ${quotaTone(window_.percent, window_.severity)}`);
-  const percent = displayedPercent(window_.percent, preferences.usage_display);
+  const tone = quotaTone(window_.percent, window_.severity);
+  const metric = el("div", `widget-metric ${tone}`);
+  const percent = Math.max(0, Math.min(100, Math.round(displayedPercent(window_.percent, preferences.usage_display))));
   const displayLabel = usageDisplayLabel(preferences.usage_display);
   const reset = window_.resets_at
     ? window_.resets_at > nowSec()
       ? ` · Resets in ${duration(window_.resets_at - nowSec())}`
       : " · Resetting now"
     : "";
-  metric.title = `${window_.label}: ${Math.round(percent)}% ${displayLabel}${reset}`;
-  metric.append(
+  metric.title = `${window_.label}: ${percent}% ${displayLabel}${reset}`;
+
+  const head = el("div", "metric-head");
+  head.append(
+    el("span", "metric-dot"),
     el("span", "metric-period", compactWindowLabel(window_)),
-    el("span", "metric-value", `${Math.round(percent)}%`),
+    el("span", "metric-value", `${percent}%`),
   );
+
+  const bar = el("div", "metric-bar");
+  const fill = el("div", "metric-fill");
+  fill.style.width = `${percent}%`;
+  bar.append(fill);
+
+  metric.append(head, bar);
   return metric;
 }
 
@@ -100,13 +112,17 @@ function renderProvider(provider, quota) {
     cached.title = stale;
     identity.append(cached);
     row.title = stale;
+  } else if (quota?.plan) {
+    identity.append(el("span", "cached-label", quota.plan));
   }
   row.append(identity);
 
   const metrics = el("div", "widget-metrics");
   if (!quota) {
+    metrics.classList.add("single");
     metrics.append(el("span", "provider-state", "…"));
   } else if (quota.status !== "ok") {
+    metrics.classList.add("single");
     const quiet = quota.status === "unavailable" || quota.status === "not_configured";
     const state = el("span", `provider-state${quiet ? "" : " problem"}`, quiet ? "—" : "!");
     if (quota.message) state.title = quota.message;
@@ -114,11 +130,15 @@ function renderProvider(provider, quota) {
   } else {
     const windows = widgetWindows(provider.id, quota.windows);
     if (!windows.length) {
-      const missing = el("span", "widget-metric unavailable");
+      metrics.classList.add("single");
+      const missing = el("div", "widget-metric unavailable");
       missing.title = `${provider.name} does not report a 7-day quota.`;
-      missing.append(el("span", "metric-period", "7d"), el("span", "metric-value", "—"));
+      const head = el("div", "metric-head");
+      head.append(el("span", "metric-period", "7d"), el("span", "metric-value", "—"));
+      missing.append(head);
       metrics.append(missing);
     } else {
+      if (windows.length === 1) metrics.classList.add("single");
       metrics.append(...windows.map(renderMetric));
     }
   }
@@ -132,7 +152,7 @@ function scheduleResize() {
     resizeFrame = null;
     const width = preferences.strip ? stripContentWidth() : widgetContentWidth();
     const height = preferences.strip
-      ? 40
+      ? 44
       : Math.ceil(widgetEl.getBoundingClientRect().height + 12);
     void invoke("resize_widget", { width, height }).catch(() => {});
   });
@@ -169,37 +189,17 @@ function visibleChildrenWidth(node) {
   }, Math.max(0, children.length - 1) * gap);
 }
 
-function metricsWidth(metrics) {
-  const metricsStyle = getComputedStyle(metrics);
-  const metricsNodes = [...metrics.children];
-  const gap = number(metricsStyle.columnGap || metricsStyle.gap);
-  return metricsNodes.reduce(
-    (total, metric) =>
-      total +
-      (metric.children.length
-        ? visibleChildrenWidth(metric)
-        : Math.max(metric.scrollWidth, metric.getBoundingClientRect().width)),
-    Math.max(0, metricsNodes.length - 1) * gap,
-  );
-}
-
 function widgetContentWidth() {
-  const headWidth = horizontalExtras(dragHandleEl) + visibleChildrenWidth(dragHandleEl);
-  const rowWidths = [...providersEl.querySelectorAll(".widget-provider")].map((row) => {
-    const style = getComputedStyle(row);
-    const identityColumn = number(style.gridTemplateColumns.split(" ")[0]);
-    return (
-      horizontalExtras(row) +
-      identityColumn +
-      number(style.columnGap) +
-      metricsWidth(row.querySelector(".widget-metrics"))
-    );
-  });
-  const contentWidth = Math.max(headWidth, ...rowWidths, 188);
-  return Math.ceil(contentWidth + horizontalExtras(widgetEl) + horizontalExtras(document.body));
+  return 298;
 }
 
 function stripContentWidth() {
+  const logoW =
+    stripLogoEl && getComputedStyle(stripLogoEl).display !== "none"
+      ? stripLogoEl.getBoundingClientRect().width +
+        number(getComputedStyle(stripLogoEl).marginLeft) +
+        number(getComputedStyle(stripLogoEl).marginRight)
+      : 0;
   const providerWidth = [...providersEl.querySelectorAll(".widget-provider")].reduce(
     (total, row) => {
       const style = getComputedStyle(row);
@@ -207,18 +207,20 @@ function stripContentWidth() {
         total +
         horizontalExtras(row) +
         visibleChildrenWidth(row.querySelector(".provider-identity")) +
-        number(style.columnGap) +
-        metricsWidth(row.querySelector(".widget-metrics"))
+        number(style.columnGap || style.gap) +
+        visibleChildrenWidth(row.querySelector(".widget-metrics"))
       );
     },
     0,
   );
   const controlsWidth = horizontalExtras(dragHandleEl) + visibleChildrenWidth(dragHandleEl);
   return Math.ceil(
-    providerWidth +
+    logoW +
+      providerWidth +
       controlsWidth +
       horizontalExtras(widgetEl) +
-      horizontalExtras(document.body),
+      horizontalExtras(document.body) +
+      6,
   );
 }
 
@@ -276,9 +278,6 @@ widgetEl.addEventListener("pointerdown", (event) => {
 
 widgetEl.addEventListener("dblclick", (event) => {
   if (event.target.closest("button")) return;
-  // Strip uses its explicit dashboard button. Treating a quick drag/click as a
-  // double-click could otherwise switch modes and make the strip appear to
-  // vanish. Widget keeps the convenient header shortcut.
   if (preferences.strip || !event.target.closest(".widget-head")) return;
   void invoke("open_dashboard");
 });

@@ -6,6 +6,8 @@
 !macro NSIS_HOOK_POSTINSTALL
   Delete "$DESKTOP\${DECK_OLD_SHORTCUT_NAME}.lnk"
   Delete "$SMPROGRAMS\${DECK_OLD_SHORTCUT_NAME}.lnk"
+  ; Flush Windows Explorer icon cache so upgraded builds immediately show the new app icon.
+  System::Call 'shell32.dll::SHChangeNotify(i 0x8000000, i 0, i 0, i 0)'
 !macroend
 
 ; Also remove pre-release lowercase shortcuts left on development machines.

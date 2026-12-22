@@ -83,6 +83,7 @@ body {
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
+  border: 1px solid var(--rule);
 }
 
 #particles,
@@ -249,11 +250,129 @@ body {
   display: none;
 }
 
-/* ── Main Quota Surface (3 Live Styles) ──────────────────────────────── */
+.win-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--rule);
+  margin: 0 2px;
+  flex: none;
+}
+
+.win-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.win-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--label);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.win-btn:hover {
+  background: var(--hover);
+  color: var(--title);
+}
+
+.win-btn.close:hover {
+  background: rgba(244, 63, 94, 0.24);
+  color: #fda4af;
+}
+
+.win-btn svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Main Quota Surface (2-Level Provider Grouping + 3 Live Styles) ──── */
 
 .providers {
   flex: 1 0 auto;
   padding: 16px;
+}
+
+.provider-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.provider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--section);
+  white-space: nowrap;
+}
+
+.group-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 65%, transparent);
+  flex: none;
+}
+
+.group-dot.warn {
+  background: var(--warn);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--warn) 65%, transparent);
+}
+
+.group-dot.crit {
+  background: var(--crit);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--crit) 65%, transparent);
+}
+
+.group-dot.muted {
+  background: var(--loading);
+  box-shadow: none;
+}
+
+.group-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--rule), transparent);
+}
+
+.group-badge {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--loading);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
 }
 
 /* STYLE 1: KINETIC BENTO RINGS */

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,9 +15,24 @@
   </head>
   <body>
     <section class="widget" aria-label="AI quota widget">
+      <div class="strip-logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <rect x="2" y="2" width="60" height="60" rx="16" fill="#11141a" stroke="rgba(255,255,255,0.24)" stroke-width="2.4" />
+          <path d="M 19.0 41.0 A 15.5 15.5 0 1 1 44.0 23.5" fill="none" stroke="#f8fafc" stroke-width="5.8" stroke-linecap="round" />
+          <line x1="39.5" y1="39.5" x2="50" y2="50" stroke="#34d399" stroke-width="6.4" stroke-linecap="round" />
+        </svg>
+      </div>
+
       <header class="widget-head" id="widget-drag-handle">
-        <span class="widget-title">Quota Deck</span>
-        <span class="widget-status" id="widget-status">Waiting for dashboard…</span>
+        <div class="widget-brand">
+          <svg class="widget-logo" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="2" y="2" width="60" height="60" rx="16" fill="#11141a" stroke="rgba(255,255,255,0.24)" stroke-width="2.4" />
+            <path d="M 19.0 41.0 A 15.5 15.5 0 1 1 44.0 23.5" fill="none" stroke="#f8fafc" stroke-width="5.8" stroke-linecap="round" />
+            <line x1="39.5" y1="39.5" x2="50" y2="50" stroke="#34d399" stroke-width="6.4" stroke-linecap="round" />
+          </svg>
+          <span class="widget-title">Quota Deck</span>
+          <span class="widget-status" id="widget-status">Waiting…</span>
+        </div>
         <div class="widget-controls">
           <button
             id="taskbar-overlay"
