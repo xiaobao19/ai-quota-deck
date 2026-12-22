@@ -1,0 +1,816 @@
+/* AI Quota Deck — a tray panel, read in a glance and dismissed.
+
+   The palette, the 6px bar and the 70/90 thresholds are carried over from the
+   sibling Gemini and Grok extensions so the three read as one family. Only the
+   pace mark is new, and it borrows the accent already in that vocabulary.
+
+   `data-theme` is always set explicitly by main.js (resolved from the stored
+   choice, or the OS when there is none), so the dark palette is written once. */
+
+:root {
+  --panel: radial-gradient(ellipse 90% 45% at 85% 0%, rgba(14, 165, 233, 0.08), transparent 65%),
+    linear-gradient(180deg, #f6f8fb 0%, #eaf0f6 100%);
+  --title: #0f172a;
+  --section: #334155;
+  --label: #64748b;
+  --value: #0f172a;
+  --accent: #0284c7;
+  --loading: #64748b;
+
+  --track: rgba(15, 23, 42, 0.09);
+  --rule: rgba(15, 23, 42, 0.08);
+  --chip: rgba(15, 23, 42, 0.05);
+  --hover: rgba(255, 255, 255, 0.72);
+  --surface: rgba(255, 255, 255, 0.62);
+  --surface-strong: rgba(255, 255, 255, 0.94);
+  --shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+
+  --ok: #059669;
+  --warn: #d97706;
+  --crit: #e11d48;
+  --pace-ahead: #b45309;
+  --glow-strength: 0.28;
+
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  --panel: radial-gradient(ellipse 85% 42% at 88% 0%, rgba(56, 189, 248, 0.12), transparent 64%),
+    radial-gradient(ellipse 65% 38% at 10% 100%, rgba(16, 185, 129, 0.07), transparent 65%),
+    linear-gradient(180deg, #06090f 0%, #0b111c 100%);
+  --title: #f1f5f9;
+  --section: #cbd5e1;
+  --label: #94a3b8;
+  --value: #f8fafc;
+  --accent: #38bdf8;
+  --loading: #64748b;
+
+  --track: rgba(148, 163, 184, 0.14);
+  --rule: rgba(148, 163, 184, 0.12);
+  --chip: rgba(148, 163, 184, 0.1);
+  --hover: rgba(56, 189, 248, 0.09);
+  --surface: rgba(15, 23, 38, 0.66);
+  --surface-strong: rgba(11, 17, 29, 0.94);
+  --shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 1px rgba(56, 189, 248, 0.25);
+  --ok: #10b981;
+  --warn: #f59e0b;
+  --crit: #f43f5e;
+  --pace-ahead: #fbbf24;
+  --glow-strength: 0.55;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--panel);
+  background-attachment: fixed;
+  color: var(--value);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+.deck {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+
+.deck-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 16px 11px;
+  border-bottom: 1px solid var(--rule);
+  flex: none;
+}
+
+.wordmark {
+  flex: 1;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--section);
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tool:hover {
+  background: var(--hover);
+  color: var(--title);
+}
+
+.tool[aria-pressed="true"] {
+  background: var(--chip);
+  color: var(--title);
+}
+
+.tool:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tool svg {
+  width: 13px;
+  height: 13px;
+}
+
+.refresh-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+  color: var(--label);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.refresh-status #countdown {
+  color: var(--loading);
+}
+
+/* Only one of the two theme glyphs shows, whichever offers the other mode. */
+:root[data-theme="dark"] .icon-to-dark,
+:root:not([data-theme="dark"]) .icon-to-light {
+  display: none;
+}
+
+/* ── Provider sections ────────────────────────────────────────────────── */
+
+.providers {
+  flex: none;
+  padding: 2px 0 10px;
+}
+
+.deck::-webkit-scrollbar {
+  width: 8px;
+}
+
+.deck::-webkit-scrollbar-thumb {
+  background: var(--track);
+  border-radius: 4px;
+}
+
+.provider {
+  margin: 10px 14px 0;
+  padding: 13px 15px 15px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.16);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.provider:hover {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--rule));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 10px 28px rgba(0, 0, 0, 0.22),
+    0 0 18px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.provider:last-child {
+  margin-bottom: 6px;
+}
+
+.provider-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.provider-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--title);
+}
+
+.plan {
+  font-size: 10px;
+  color: var(--label);
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--chip);
+}
+
+.badge {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--loading);
+}
+
+/* ── One quota window ─────────────────────────────────────────────────── */
+
+.row + .row {
+  margin-top: 11px;
+}
+
+.row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.row-label {
+  color: var(--label);
+  font-size: 12px;
+}
+
+.row-figure {
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--meter);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--meter) 45%, transparent);
+}
+
+.row-figure .unit {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--label);
+  margin-left: 1px;
+  text-shadow: none;
+}
+
+.track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  margin-top: 5px;
+}
+
+.track-fill {
+  height: 100%;
+  width: var(--fill);
+  min-width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--meter) 78%, #ffffff) 0%,
+    var(--meter) 100%
+  );
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--meter) 58%, transparent),
+    0 0 4px color-mix(in srgb, var(--meter) 80%, transparent);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+/* Luminous pace needle: where even consumption would have you by now. */
+.track-pace {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: var(--pace-at);
+  width: 1.5px;
+  border-radius: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 85%, transparent);
+  opacity: 0.92;
+}
+
+.row-note {
+  margin: 5px 0 0;
+  font-size: 11px;
+  color: var(--loading);
+  font-variant-numeric: tabular-nums;
+}
+
+.row-note .ahead {
+  color: var(--pace-ahead);
+  font-weight: 600;
+}
+
+/* ── Breakdown, stale and error states ────────────────────────────────── */
+
+.slices {
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 11px;
+  color: var(--loading);
+}
+
+.slices span {
+  font-variant-numeric: tabular-nums;
+  color: var(--label);
+  margin-left: 3px;
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--label);
+  /* The rest of the panel is a display surface, but this text is what someone
+     pastes into a bug report. */
+  user-select: text;
+  cursor: text;
+}
+
+/* "You are not subscribed to this" is information, not a fault. It should read
+   at the same volume as a caption, never like a warning. */
+.note.quiet {
+  color: var(--loading);
+  font-size: 11px;
+}
+
+.note.stale {
+  color: var(--loading);
+  font-size: 11px;
+  margin-top: 10px;
+}
+
+/* ── Source picker and empty state ───────────────────────────────────── */
+
+.provider-empty {
+  padding: 34px 28px 26px;
+  text-align: center;
+  border-bottom: 1px solid var(--rule);
+}
+
+.provider-empty h2 {
+  margin: 0;
+  color: var(--title);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.provider-empty p {
+  margin: 7px auto 0;
+  max-width: 310px;
+  color: var(--label);
+  font-size: 12px;
+}
+
+.provider-controls {
+  flex: none;
+  padding: 9px 16px 10px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.sources-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 5px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--title);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+.sources-trigger:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  background: var(--hover);
+}
+
+.sources-trigger:active {
+  transform: translateY(1px);
+}
+
+.sources-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.source-orbit {
+  display: flex;
+  padding-left: 4px;
+}
+
+.source-dot {
+  width: 17px;
+  height: 17px;
+  margin-left: -4px;
+  border: 2px solid var(--surface-strong);
+  border-radius: 50%;
+  background: var(--source-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  transition: opacity 0.16s ease, filter 0.16s ease;
+}
+
+.source-dot.is-hidden {
+  opacity: 0.22;
+  filter: grayscale(1);
+}
+
+[data-source="claude"] { --source-color: #d97757; }
+[data-source="codex"] { --source-color: #10a37f; }
+[data-source="antigravity"] { --source-color: #7c67e8; }
+[data-source="gemini"] { --source-color: #4285f4; }
+[data-source="grok"] { --source-color: #536471; }
+[data-source="grok_bot"] { --source-color: #e94b8a; }
+
+.sources-trigger-copy {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sources-trigger-label {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.sources-trigger-meta {
+  color: var(--loading);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sources-chevron {
+  width: 7px;
+  height: 7px;
+  margin: -3px 4px 0 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  color: var(--loading);
+  transform: rotate(45deg);
+  transition: transform 0.16s ease;
+}
+
+.sources-trigger[aria-expanded="true"] .sources-chevron {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+
+.source-picker {
+  margin-top: 8px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--surface-strong);
+  box-shadow: var(--shadow);
+}
+
+.source-picker-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px 8px;
+}
+
+.source-picker-head strong {
+  color: var(--title);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.source-picker-head span {
+  color: var(--label);
+  font-size: 9.5px;
+}
+
+.source-list {
+  border-top: 1px solid var(--rule);
+}
+
+.usage-display-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 11px;
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.usage-display-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.usage-display-copy strong {
+  color: var(--title);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.usage-display-copy span {
+  color: var(--label);
+  font-size: 9.5px;
+}
+
+.usage-display-choices {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--track);
+}
+
+.usage-display-choice {
+  position: relative;
+  cursor: pointer;
+}
+
+.usage-display-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.usage-display-choice span {
+  display: block;
+  padding: 4px 7px;
+  border-radius: 5px;
+  color: var(--label);
+  font-size: 10px;
+  line-height: 1.2;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.usage-display-choice input:checked + span {
+  background: var(--surface-strong);
+  color: var(--title);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.usage-display-choice input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.source-option {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 10px;
+  min-height: 51px;
+  padding: 7px 11px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.source-option + .source-option {
+  border-top: 1px solid var(--rule);
+}
+
+.source-option:hover {
+  background: var(--hover);
+}
+
+.source-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--source-color);
+  color: white;
+  font-size: 11px;
+  font-weight: 750;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  transition: opacity 0.16s ease, filter 0.16s ease;
+}
+
+.source-option.is-hidden .source-mark {
+  opacity: 0.42;
+  filter: grayscale(0.7);
+}
+
+.source-copy,
+.source-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.source-copy {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.source-name {
+  gap: 6px;
+  color: var(--title);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.source-status {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--label);
+  font-size: 11px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-optional {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--chip);
+  color: var(--loading);
+  font-size: 8.5px;
+  font-weight: 500;
+}
+
+.source-toggle {
+  position: relative;
+  width: 34px;
+  height: 20px;
+}
+
+.source-toggle input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.source-switch {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--track);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  transition: background 0.18s ease;
+}
+
+.source-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+  transition: transform 0.18s ease;
+}
+
+.source-toggle input:checked + .source-switch {
+  background: var(--accent);
+}
+
+.source-toggle input:checked + .source-switch::after {
+  transform: translateX(14px);
+}
+
+.source-toggle input:focus-visible + .source-switch {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.bridge-help {
+  padding: 10px 12px 11px;
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.bridge-step {
+  margin: 0;
+  color: var(--label);
+  font-size: 11px;
+}
+
+.bridge-path {
+  display: block;
+  margin-top: 6px;
+  padding: 5px 7px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: var(--hover);
+  color: var(--value);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 10.5px;
+  word-break: break-all;
+  user-select: all;
+}
+
+.bridge-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.bridge-action {
+  padding: 4px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.bridge-action:hover {
+  border-color: var(--accent);
+}
+
+.bridge-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Footer ───────────────────────────────────────────────────────────── */
+
+.deck-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: none;
+  padding: 8px 16px 10px;
+  border-top: 1px solid var(--rule);
+  color: var(--loading);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-foot a {
+  color: var(--accent);
+  text-decoration: none;
+  user-select: text;
+  cursor: pointer;
+}
+
+.deck-foot a:hover {
+  text-decoration: underline;
+}
+
+.deck-foot a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-fill,
+  .sources-trigger,
+  .source-dot,
+  .source-mark,
+  .source-switch,
+  .source-switch::after,
+  .usage-display-choice span,
+  .sources-chevron {
+    transition: none;
+  }
+
+}
+
+@media (max-width: 400px) {
+  .deck-head {
+    gap: 5px;
+  }
+
+  .tool span {
+    display: none;
+  }
+
+  .tool {
+    padding-inline: 6px;
+  }
+}
