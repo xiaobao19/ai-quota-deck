@@ -6,6 +6,26 @@ A frameless Windows tray dashboard for monitoring **Antigravity**, **Claude Code
 
 ---
 
+## Screenshots
+
+### Dashboard — 3 Live Styles (`Rings` · `Cells` · `Matrix`)
+
+| Kinetic Bento Rings | Liquid Energy Cells | Optical Matrix |
+| :---: | :---: | :---: |
+| <img src="./assets/screenshot.png" alt="AI Quota Deck Rings view" width="270"> | <img src="./assets/screenshot-cells.png" alt="AI Quota Deck Cells view" width="270"> | <img src="./assets/screenshot-matrix.png" alt="AI Quota Deck Matrix view" width="270"> |
+
+### Floating Widget & Taskbar Strip
+
+<p align="center">
+  <img src="./assets/screenshot2.png" alt="AI Quota Deck Platinum Widget" width="300">
+</p>
+
+<p align="center">
+  <img src="./assets/screenshot3.png" alt="AI Quota Deck Platinum Taskbar Strip" width="520">
+</p>
+
+---
+
 ## Highlights in This Fork (`v0.3.7 · Platinum`)
 
 - **Antigravity Desktop App Support:** Reads live Gemini and Claude+GPT quotas via the official `agy usage --json` CLI (with silent windowless execution, 10-minute cooldown cache, and idle pause) in addition to Antigravity IDE.
